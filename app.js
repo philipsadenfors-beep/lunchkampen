@@ -336,7 +336,7 @@ function renderResults(){
   const participantList=$('participantList');participantList.replaceChildren();
   if(!participants.length){const empty=document.createElement('p');empty.className='participants-empty';empty.textContent='Ingen har röstat den här dagen ännu.';participantList.append(empty)}
   else for(const person of participants){const tag=document.createElement('span');tag.className='participant-tag';tag.textContent=person;participantList.append(tag)}
-  if(lunchboxPeople.length){const box=document.createElement('div');box.className='lunchbox-people';box.textContent='🥪 Matlåda (avstår): '+lunchboxPeople.join(', ');participantList.append(box)}
+  if(lunchboxPeople.length){const box=document.createElement('div');box.className='lunchbox-people';box.textContent='🥪🛒 Matlåda / Hemköp (avstår): '+lunchboxPeople.join(', ');participantList.append(box)}
   $('totalVotes').textContent=plural(votes.filter(v=>v.restaurantId!==LUNCHBOX_ID).reduce((sum,v)=>sum+1+(boosts.some(b=>b.id===v.id)?1:0),0));
   $('resultTitle').textContent='Ställningen – '+DAYS[activeDay];
   const list=$('resultList');list.replaceChildren();
@@ -364,9 +364,9 @@ function renderResults(){
   if(!hasVoted)$('swishInfo').hidden=true;
   $('voteButton').disabled=!ready||hasVoted;
   const myChoice=votes.find(v=>v.accountId===accountId||(!v.accountId&&v.createdBy===user?.uid));
-  $('voteButton').textContent=hasVoted?(myChoice?.restaurantId===LUNCHBOX_ID?'✓ Du har valt matlåda':'✓ Du har redan röstat på '+DAYS[activeDay].toLowerCase()):'LÄGG MIN RÖST →';
+  $('voteButton').textContent=hasVoted?(myChoice?.restaurantId===LUNCHBOX_ID?'✓ Du avstår (matlåda / Hemköp)':'✓ Du har redan röstat på '+DAYS[activeDay].toLowerCase()):'LÄGG MIN RÖST →';
   $('lunchboxButton').disabled=!ready||hasVoted||!votingOpen();
-  $('lunchboxButton').textContent=myChoice?.restaurantId===LUNCHBOX_ID?'✓ Du har valt matlåda':'🥪 Jag har matlåda så jag avstår min röst';
+  $('lunchboxButton').textContent=myChoice?.restaurantId===LUNCHBOX_ID?'✓ Du har valt matlåda':'🥪🛒 Jag har matlåda / går till Hemköp – avstår min röst';
   $('voterName').readOnly=true;
   $('voterName').title='Namnet väljs på startsidan';
   const myVote=votes.find(v=>v.accountId===accountId||(!v.accountId&&v.createdBy===user?.uid));
@@ -388,7 +388,7 @@ function renderAdminVotes(){
   const item=document.createElement('div');item.className='admin-vote';
   const name=document.createElement('span');
   const boosted=boosts.some(b=>b.id===vote.id);
-  const place=vote.restaurantId===LUNCHBOX_ID?'Matlåda':places().find(p=>p.id===vote.restaurantId)?.name||vote.restaurantId;
+  const place=vote.restaurantId===LUNCHBOX_ID?'Matlåda / Hemköp':places().find(p=>p.id===vote.restaurantId)?.name||vote.restaurantId;
   name.textContent=(vote.voterName||'Okänd')+' — '+place+(boosted?' · 🚀 BOOSTAD (2 röster)':'');
   const actions=document.createElement('div');actions.className='admin-vote-actions';
   if(vote.restaurantId!==LUNCHBOX_ID){
@@ -521,7 +521,7 @@ $('lunchboxButton').addEventListener('click',async()=>{
     });
     
     
-    showFeedback('voteFeedback','🥪 Du har valt matlåda och avstår från restaurangröstningen. Du kan ångra valet.');
+    showFeedback('voteFeedback','🥪🛒 Du avstår restaurangröstningen (matlåda / Hemköp). Du kan ångra valet.');
   }catch(err){showFeedback('voteFeedback','Kunde inte spara matlåda: '+err.message,true)}
   finally{renderResults()}
 });
