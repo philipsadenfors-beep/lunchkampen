@@ -15,7 +15,6 @@ const DEFAULT_PLACES = [
   {id:'start-dedes',name:'DEDES'},
   {id:'start-hemkop',name:'HEMKÖP'},
   {id:'start-by-fiket',name:'BY-FIKET'},
-  {id:'start-phils',name:'PHILS'},
   {id:'start-pong-maxi',name:'PONG MAXI'},
   {id:'start-proviant',name:'PROVIANT'},
   {id:'start-mormors',name:'MORMORS'},
@@ -200,7 +199,8 @@ function dateLabel(d){return new Intl.DateTimeFormat('sv-SE',{timeZone:'UTC',day
 function plural(n){return `${n} ${n===1?'röst':'röster'}`}
 function showStatus(message,type=''){const el=$('connection');el.textContent=message;el.className='notice '+type;el.hidden=false}
 function showFeedback(id,message,error=false){const el=$(id);el.textContent=message;el.className='feedback'+(error?' error':'')}
-function places(){return [...DEFAULT_PLACES,...suggestions].sort((a,b)=>a.name.localeCompare(b.name,'sv'))}
+function forbiddenPlaceName(name){return /phils/i.test(String(name||''))}
+function places(){return [...DEFAULT_PLACES,...suggestions].filter(r=>!forbiddenPlaceName(r.name)).sort((a,b)=>a.name.localeCompare(b.name,'sv'))}
 function renderTabs(){
   $('dayTabs').replaceChildren();
   for(let i=0;i<5;i++){
@@ -215,7 +215,7 @@ function renderPlaces(){
   for(const r of places()){const opt=document.createElement('option');opt.value=r.id;opt.textContent=r.name;sel.append(opt)}
   if(places().some(x=>x.id===previous))sel.value=previous;
   const own=$('ownSuggestions');own.replaceChildren();
-  const mine=suggestions.filter(r=>r.createdBy===user?.uid);
+  const mine=suggestions.filter(r=>r.createdBy===user?.uid&&!forbiddenPlaceName(r.name));
   if(!mine.length){const p=document.createElement('p');p.className='small';p.textContent='Inga egna förslag ännu.';own.append(p)}
   for(const r of mine){const item=document.createElement('div');item.className='own-entry';const name=document.createElement('span');name.textContent=r.name;const btn=document.createElement('button');btn.className='delete';btn.textContent='Ta bort';btn.type='button';btn.addEventListener('click',async()=>{if(!confirm(`Ta bort ${r.name} ur listan? Historiska röster finns kvar.`))return;try{await deleteDoc(doc(db,'restaurants',r.id));showFeedback('suggestFeedback',`${r.name} borttagen.`)}catch(e){showFeedback('suggestFeedback','Kunde inte ta bort: '+e.message,true)}});item.append(name,btn);own.append(item)}
   renderResults();
@@ -541,6 +541,7 @@ $('suggestForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!ready)return;
   const name=$('restaurantName').value.trim().replace(/\s+/g,' ');
   if(name.length<2||name.length>60)return showFeedback('suggestFeedback','Ange ett namn med 2–60 tecken.',true);
+  if(forbiddenPlaceName(name))return showFeedback('suggestFeedback','Det här namnet är inte tillåtet. Namn som innehåller ”phils” kan inte läggas till.',true);
   if(places().some(r=>r.name.toLocaleLowerCase('sv-SE')===name.toLocaleLowerCase('sv-SE')))return showFeedback('suggestFeedback','Det stället finns redan i listan.',true);
   $('addButton').disabled=true;
   try{await addDoc(collection(db,'restaurants'),{name,createdBy:user.uid,createdAt:serverTimestamp()});$('restaurantName').value='';showFeedback('suggestFeedback',`${name} har lagts till för alla!`)}
