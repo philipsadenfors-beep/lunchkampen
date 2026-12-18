@@ -24,6 +24,28 @@ service cloud.firestore {
     && request.resource.data.passwordHash is string && request.resource.data.passwordHash.size() == 64;
    allow delete: if visitor();
   }
+  // NYHETSFLÖDE
+  // Läsning för alla besökare. Skapande/radering är öppet för anonym Firebase-session
+  // eftersom nuvarande adminläge inte har serververifierad behörighet.
+  match /news/{newsId} {
+   allow read: if visitor();
+   allow create: if visitor()
+    && request.resource.data.keys().hasOnly(['title','text','author','createdBy','createdAt'])
+    && request.resource.data.title is string
+    && request.resource.data.title.size() >= 2
+    && request.resource.data.title.size() <= 90
+    && request.resource.data.text is string
+    && request.resource.data.text.size() >= 2
+    && request.resource.data.text.size() <= 1200
+    && request.resource.data.author is string
+    && request.resource.data.author.size() >= 1
+    && request.resource.data.author.size() <= 60
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.createdAt == request.time;
+   allow update: if false;
+   allow delete: if visitor();
+  }
+
   match /restaurants/{restaurantId} {
    allow read: if visitor();
    allow create: if visitor() && request.resource.data.keys().hasOnly(['name','createdBy','createdAt'])
