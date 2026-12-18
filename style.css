@@ -173,3 +173,30 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;background-im
 .admin-boost:disabled{opacity:.75;cursor:default}
 .admin-vote{gap:12px}
 @media(max-width:600px){.admin-vote{align-items:flex-start;flex-direction:column}.admin-vote-actions{width:100%}}
+
+/* Nyhetsflöde i högerspalten */
+.chat-sidebar{flex-direction:column;gap:14px}
+.news-panel{flex:none;max-height:48%;min-height:180px;display:flex;flex-direction:column;min-height:0;padding:17px 15px}
+.news-panel .panel-heading{margin-bottom:10px}
+.news-panel .panel-heading h2{margin-bottom:3px}
+.news-list{overflow-y:auto;min-height:60px;padding-right:3px}
+.news-item{position:relative;padding:11px 10px;margin-bottom:9px;border:1px solid #e3eadc;border-radius:11px;background:#fbfdf8}
+.news-item h3{margin:0 0 6px;color:#145239;font:800 15px Outfit,sans-serif;overflow-wrap:anywhere}
+.news-item p{margin:0 0 8px;color:#385747;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.news-meta{font-size:10px;color:#7a8d7e;font-weight:700}
+.news-admin{padding:11px;margin:0 0 10px;border:1px solid #cfe0c6;border-radius:11px;background:#f4faef}
+.news-admin[hidden]{display:none!important}
+.news-admin h3{margin:0 0 8px;color:#22583b;font-size:14px}
+.news-admin label{display:block;margin:8px 0 4px;font-size:12px;font-weight:800;color:#315d42}
+.news-admin input,.news-admin textarea{width:100%;padding:9px;border:1px solid #cbd9c5;border-radius:8px;font:inherit;font-size:13px;background:#fff}
+.news-admin textarea{resize:vertical}
+.news-admin button{width:100%;margin-top:9px}
+.news-admin .feedback{font-size:11px;margin:6px 0 0}
+.news-delete{margin-top:7px;padding:5px 8px;border:1px solid #e8c5c0;border-radius:7px;background:#fff5f3;color:#9a4138;font-size:11px;font-weight:800;cursor:pointer}
+.chat-sidebar .chat-panel{flex:1;min-height:220px}
+@media(max-width:1049px){
+  .chat-sidebar{display:flex;flex-direction:column}
+  .news-panel{max-height:none;min-height:0}
+  .news-list{max-height:420px}
+  .chat-sidebar .chat-panel{flex:auto}
+}
