@@ -422,13 +422,13 @@ function renderAdminVotes(){
  }
 }
 $('adminToggle').addEventListener('click',()=>{
- if(isAdmin()){sessionStorage.removeItem(ADMIN_SESSION);$('adminPanel').hidden=true;$('newsAdmin').hidden=true;$('adminToggle').textContent='🔒 Admin';renderNewsAdminState();renderResults();return}
+ if(isAdmin()){sessionStorage.removeItem(ADMIN_SESSION);$('adminPanel').hidden=true;$('newsAdmin').hidden=true;$('adminToggle').textContent='🔒 Admin';watchNews();renderNewsAdminState();renderResults();return}
  $('adminUnlock').hidden=false;$('adminPassword').value='';$('adminPassword').focus();
 });
 $('adminLoginForm').addEventListener('submit',event=>{
  event.preventDefault();
  if($('adminPassword').value!==ADMIN_PASS){$('adminLoginFeedback').textContent='Fel lösenord.';return}
- sessionStorage.setItem(ADMIN_SESSION,'1');$('adminUnlock').hidden=true;$('adminToggle').textContent='🔓 Avsluta admin';$('newsAdmin').hidden=false;renderNewsAdminState();
+ sessionStorage.setItem(ADMIN_SESSION,'1');$('adminUnlock').hidden=true;$('adminToggle').textContent='🔓 Avsluta admin';$('newsAdmin').hidden=false;watchNews();renderNewsAdminState();
  renderAdminVotes();renderAccountAdmin();renderResults();$('adminPanel').scrollIntoView({behavior:'smooth'});
 });
 $('adminCancel').addEventListener('click',()=>{$('adminUnlock').hidden=true});
