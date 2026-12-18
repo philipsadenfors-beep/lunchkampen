@@ -42,7 +42,14 @@ service cloud.firestore {
     && request.resource.data.author.size() <= 60
     && request.resource.data.createdBy == request.auth.uid
     && request.resource.data.createdAt == request.time;
-   allow update: if false;
+   allow update: if visitor()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','text'])
+    && request.resource.data.title is string
+    && request.resource.data.title.size() >= 2
+    && request.resource.data.title.size() <= 90
+    && request.resource.data.text is string
+    && request.resource.data.text.size() >= 2
+    && request.resource.data.text.size() <= 1200;
    allow delete: if visitor();
   }
 
