@@ -35,6 +35,7 @@ $('logoutButton').addEventListener('click',()=>{
  sessionStorage.removeItem(ADMIN_SESSION);
  $('adminUnlock').hidden=true;
  $('adminPanel').hidden=true;
+ $('newsAdmin').hidden=true;
  $('adminToggle').textContent='🔒 Admin';
  renderResults();
  $('loginPassword').value='';
@@ -603,6 +604,7 @@ async function main(){
       $('welcomeName').textContent=displayName;
       showLogin();
       $('adminToggle').textContent=isAdmin()?'🔓 Avsluta admin':'🔒 Admin';
+      renderNewsAdminState();
       if(u){watchAccounts();
         showStatus('● Ansluten – röster delas med kollegorna','ok');
         unsubscribePlaces=onSnapshot(collection(db,'restaurants'),s=>{suggestions=s.docs.map(d=>({id:d.id,...d.data()}));renderPlaces()},err=>showStatus('Kunde inte läsa restauranger: '+err.message,'error'));
