@@ -542,7 +542,7 @@ function refreshWeek(){
   $('weekLabel').textContent=`Vecka ${w.week} · ${w.year}`;
   const friday=new Date(w.monday);friday.setUTCDate(friday.getUTCDate()+4);
   $('weekDates').textContent=`${dateLabel(w.monday)} – ${dateLabel(friday)}`;
-  renderTabs();watchVotes();watchChat();watchNews();watchReactions();refreshLeague();watchAwCounts();if(awMode){$('awWeekLabel').textContent=$('weekLabel').textContent;watchAwDay();}showFeedback('voteFeedback','');updateCountdown();
+  renderTabs();watchVotes();watchChat();watchReactions();refreshLeague();watchAwCounts();if(awMode){$('awWeekLabel').textContent=$('weekLabel').textContent;watchAwDay();}showFeedback('voteFeedback','');updateCountdown();
 }
 $('weekSelect').addEventListener('change',event=>{
   selectedWeekOffset=Number(event.target.value)===1?1:0;
@@ -620,7 +620,7 @@ async function main(){
       if(u){watchAccounts();
         showStatus('● Ansluten – röster delas med kollegorna','ok');
         unsubscribePlaces=onSnapshot(collection(db,'restaurants'),s=>{suggestions=s.docs.map(d=>({id:d.id,...d.data()}));renderPlaces()},err=>showStatus('Kunde inte läsa restauranger: '+err.message,'error'));
-        watchVotes();watchChat();watchReactions();refreshLeague();watchAwCounts();if(awMode)watchAwDay();
+        watchVotes();watchChat();watchNews();watchReactions();refreshLeague();watchAwCounts();if(awMode)watchAwDay();
       } else {showStatus('Ansluter till röstningen ...');signInAnonymously(auth).catch(err=>showStatus('Anslutning misslyckades. Kontrollera att Anonymous är aktiverat i Firebase: '+err.message,'error'));}
       if(!u){unsubscribeAccounts();accounts=[];updateAccountOptions();showLogin()}
       renderPlaces();renderResults();renderAwTabs();if(!u){awAttendees=[];renderAwAttendees();}
