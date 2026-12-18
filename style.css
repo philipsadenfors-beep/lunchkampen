@@ -200,3 +200,34 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;background-im
   .news-list{max-height:420px}
   .chat-sidebar .chat-panel{flex:auto}
 }
+
+
+/* Bred trespaltslayout: nyheter till vänster, Lunchkampen i mitten, chatten till höger. */
+.adsense-sidebar,.sponsor-demo{display:none!important}
+@media(min-width:1200px){
+  body{padding-left:0!important;padding-right:0!important}
+  .shell{width:min(1040px,calc(100vw - 620px));max-width:1040px;margin:16px auto 30px;padding:0 20px}
+  .news-sidebar{position:fixed;left:18px;top:18px;bottom:18px;width:270px;z-index:20;display:flex;min-height:0}
+  .news-sidebar .news-panel{display:flex;flex-direction:column;flex:1;min-height:0;max-height:none;margin:0;padding:19px 16px;background:linear-gradient(160deg,#e8f8df,#d9f0d7);border:1px solid #b9d9b7;box-shadow:0 12px 32px #073b2d16}
+  .news-sidebar .news-list{flex:1;min-height:80px;overflow-y:auto}
+  .chat-sidebar{position:fixed;top:18px;right:18px;bottom:18px;width:290px;z-index:20;display:flex;flex-direction:column;min-height:0;gap:0}
+  .chat-sidebar .chat-panel{display:flex;flex-direction:column;flex:1;min-height:0;margin:0;width:100%;padding:19px 16px;background:linear-gradient(160deg,#e8f8df,#d9f0d7);border:1px solid #b9d9b7;box-shadow:0 12px 32px #073b2d16}
+  .chat-sidebar .chat-messages{flex:1;min-height:100px;max-height:none;background:#f8fff4;border-color:#c8dfc2}
+  .news-panel .panel-heading h2,.chat-panel .panel-heading h2{color:#104832}
+}
+@media(min-width:1200px) and (max-width:1450px){
+  .shell{width:calc(100vw - 570px);max-width:880px;padding:0 14px}
+  .news-sidebar{left:12px;width:245px}
+  .chat-sidebar{right:12px;width:265px}
+}
+@media(max-width:1199px){
+  body{padding-left:0!important;padding-right:0!important}
+  .shell{width:auto;max-width:1040px;margin:18px auto;padding:0 20px}
+  .news-sidebar,.chat-sidebar{position:relative;display:block;width:auto;max-width:1040px;margin:16px auto 22px;padding:0 20px}
+  .news-sidebar .news-panel,.chat-sidebar .chat-panel{width:100%;max-width:none;background:linear-gradient(160deg,#e8f8df,#d9f0d7);border:1px solid #b9d9b7}
+  .news-sidebar .news-list{max-height:420px;overflow-y:auto}
+}
+@media(max-width:650px){
+  .shell{padding:0 12px}
+  .news-sidebar,.chat-sidebar{padding:0 12px}
+}
