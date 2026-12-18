@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, deleteDoc, serverTimestamp, query, orderBy, limit, getDocs, getDocsFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, limit, getDocs, getDocsFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const ADMIN_PASS='Phille123';
@@ -479,6 +479,18 @@ function watchNews(){
       meta.textContent=(date?new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeStyle:'short'}).format(date):'Nyss publicerad')+(item.author?' · '+item.author:'');
       card.append(heading,body,meta);
       if(isAdmin()){
+        const edit=document.createElement('button');edit.type='button';edit.className='news-edit';edit.textContent='Ändra';
+        edit.addEventListener('click',async()=>{
+          const nextTitle=prompt('Ändra rubrik:',item.title||'');
+          if(nextTitle===null)return;
+          const nextText=prompt('Ändra nyhetstext:',item.text||'');
+          if(nextText===null)return;
+          const title=nextTitle.trim(),textValue=nextText.trim();
+          if(title.length<2||title.length>90||textValue.length<2||textValue.length>1200){showFeedback('newsFeedback','Rubriken måste vara 2–90 tecken och texten 2–1 200 tecken.',true);return}
+          try{await updateDoc(doc(db,'news',entry.id),{title,text:textValue});showFeedback('newsFeedback','Nyheten har uppdaterats!')}
+          catch(err){showFeedback('newsFeedback','Kunde inte ändra nyheten: '+err.message,true)}
+        });
+        card.append(edit);
         const remove=document.createElement('button');remove.type='button';remove.className='news-delete';remove.textContent='Ta bort';
         remove.addEventListener('click',async()=>{if(!confirm('Ta bort nyheten "'+(item.title||'')+'"?'))return;try{await deleteDoc(doc(db,'news',entry.id))}catch(err){showFeedback('newsFeedback','Kunde inte ta bort nyheten: '+err.message,true)}});
         card.append(remove);
