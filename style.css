@@ -205,7 +205,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;background-im
 /* Tät trespaltslayout: sidopanelerna ligger nära huvudinnehållet och mittenytan fyller tillgängligt utrymme. */
 .adsense-sidebar,.sponsor-demo{display:none!important}
 @media(min-width:1200px){
-  :root{--news-width:clamp(220px,16vw,270px);--chat-width:clamp(230px,17vw,290px);--layout-gap:12px}
+  :root{--news-width:clamp(440px,32vw,540px);--chat-width:clamp(460px,34vw,580px);--layout-gap:12px}
   body{padding-left:0!important;padding-right:0!important}
   .shell{width:min(1400px,calc(100vw - var(--news-width) - var(--chat-width) - 4 * var(--layout-gap)));max-width:none;margin:16px auto 30px;padding:0 18px}
   .news-sidebar{position:fixed;left:var(--layout-gap);top:18px;bottom:18px;width:var(--news-width);z-index:20;display:flex;min-height:0}
