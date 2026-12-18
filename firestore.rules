@@ -28,6 +28,7 @@ service cloud.firestore {
    allow read: if visitor();
    allow create: if visitor() && request.resource.data.keys().hasOnly(['name','createdBy','createdAt'])
     && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+    && !request.resource.data.name.matches('(?i).*phils.*')
     && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time;
    allow delete: if visitor() && resource.data.createdBy == request.auth.uid;
    allow update: if false;
