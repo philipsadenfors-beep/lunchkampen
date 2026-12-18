@@ -22,7 +22,7 @@ const DEFAULT_PLACES = [
   {id:'start-piren',name:'Piren'}
 ];
 const $ = id => document.getElementById(id);
-let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeReactions=()=>{},reactions=[],ready=false;
+let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeNews=()=>{},unsubscribeReactions=()=>{},reactions=[],ready=false;
 const LOGIN_KEY='lunchkampen-account-session';
 let displayName='',accountId='',accounts=[],unsubscribeAccounts=()=>{};
 const normalName=n=>n.trim().replace(/\s+/g,' ');
@@ -421,13 +421,13 @@ function renderAdminVotes(){
  }
 }
 $('adminToggle').addEventListener('click',()=>{
- if(isAdmin()){sessionStorage.removeItem(ADMIN_SESSION);$('adminPanel').hidden=true;$('adminToggle').textContent='🔒 Admin';renderResults();return}
+ if(isAdmin()){sessionStorage.removeItem(ADMIN_SESSION);$('adminPanel').hidden=true;$('newsAdmin').hidden=true;$('adminToggle').textContent='🔒 Admin';renderNewsAdminState();renderResults();return}
  $('adminUnlock').hidden=false;$('adminPassword').value='';$('adminPassword').focus();
 });
 $('adminLoginForm').addEventListener('submit',event=>{
  event.preventDefault();
  if($('adminPassword').value!==ADMIN_PASS){$('adminLoginFeedback').textContent='Fel lösenord.';return}
- sessionStorage.setItem(ADMIN_SESSION,'1');$('adminUnlock').hidden=true;$('adminToggle').textContent='🔓 Avsluta admin';
+ sessionStorage.setItem(ADMIN_SESSION,'1');$('adminUnlock').hidden=true;$('adminToggle').textContent='🔓 Avsluta admin';$('newsAdmin').hidden=false;renderNewsAdminState();
  renderAdminVotes();renderAccountAdmin();renderResults();$('adminPanel').scrollIntoView({behavior:'smooth'});
 });
 $('adminCancel').addEventListener('click',()=>{$('adminUnlock').hidden=true});
@@ -456,6 +456,50 @@ function watchChat(){
     list.scrollTop=list.scrollHeight;
   },e=>{list.textContent='Kunde inte läsa chatten: '+e.message});
 }
+function renderNewsAdminState(){
+  const form=$('newsAdmin');if(form)form.hidden=!isAdmin();
+  const list=$('newsList');if(list&&isAdmin())list.classList.add('news-admin-visible');
+  else if(list)list.classList.remove('news-admin-visible');
+}
+function watchNews(){
+  unsubscribeNews();
+  const list=$('newsList');list.replaceChildren();
+  if(!user){list.textContent='Ansluter till nyhetsflödet ...';return}
+  const newsQuery=query(collection(db,'news'),orderBy('createdAt','desc'),limit(30));
+  unsubscribeNews=onSnapshot(newsQuery,snapshot=>{
+    list.replaceChildren();
+    if(snapshot.empty){const empty=document.createElement('p');empty.className='small';empty.textContent='Inga nyheter ännu. Håll utkik här!';list.append(empty);return}
+    for(const entry of snapshot.docs){
+      const item=entry.data(),card=document.createElement('article');card.className='news-item';
+      const heading=document.createElement('h3');heading.textContent=item.title||'Nyhet';
+      const body=document.createElement('p');body.textContent=item.text||'';
+      const meta=document.createElement('div');meta.className='news-meta';
+      const date=item.createdAt?.toDate?item.createdAt.toDate():null;
+      meta.textContent=(date?new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeStyle:'short'}).format(date):'Nyss publicerad')+(item.author?' · '+item.author:'');
+      card.append(heading,body,meta);
+      if(isAdmin()){
+        const remove=document.createElement('button');remove.type='button';remove.className='news-delete';remove.textContent='Ta bort';
+        remove.addEventListener('click',async()=>{if(!confirm('Ta bort nyheten "'+(item.title||'')+'"?'))return;try{await deleteDoc(doc(db,'news',entry.id))}catch(err){showFeedback('newsFeedback','Kunde inte ta bort nyheten: '+err.message,true)}});
+        card.append(remove);
+      }
+      list.append(card);
+    }
+  },err=>{list.textContent='Kunde inte läsa nyheterna: '+err.message});
+}
+$('newsForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!isAdmin())return showFeedback('newsFeedback','Endast admin kan publicera i gränssnittet.',true);
+  if(!user)return showFeedback('newsFeedback','Vänta tills Firebase har anslutit.',true);
+  const title=$('newsTitle').value.trim(),textValue=$('newsText').value.trim();
+  if(title.length<2||title.length>90)return showFeedback('newsFeedback','Rubriken ska vara 2–90 tecken.',true);
+  if(textValue.length<2||textValue.length>1200)return showFeedback('newsFeedback','Nyhetstexten ska vara 2–1 200 tecken.',true);
+  const button=$('newsPublish');button.disabled=true;
+  try{
+    await addDoc(collection(db,'news'),{title,text:textValue,author:(displayName||'Admin').slice(0,60),createdBy:user.uid,createdAt:serverTimestamp()});
+    $('newsTitle').value='';$('newsText').value='';showFeedback('newsFeedback','Nyheten publicerades!');
+  }catch(err){showFeedback('newsFeedback','Kunde inte publicera: '+err.message,true)}
+  finally{button.disabled=false}
+});
 $('chatForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!user)return showFeedback('chatFeedback','Ange ditt namn på startsidan först.',true);
   const input=$('chatInput'),value=input.value.trim();
@@ -485,7 +529,7 @@ function refreshWeek(){
   $('weekLabel').textContent=`Vecka ${w.week} · ${w.year}`;
   const friday=new Date(w.monday);friday.setUTCDate(friday.getUTCDate()+4);
   $('weekDates').textContent=`${dateLabel(w.monday)} – ${dateLabel(friday)}`;
-  renderTabs();watchVotes();watchChat();watchReactions();refreshLeague();watchAwCounts();if(awMode){$('awWeekLabel').textContent=$('weekLabel').textContent;watchAwDay();}showFeedback('voteFeedback','');updateCountdown();
+  renderTabs();watchVotes();watchChat();watchNews();watchReactions();refreshLeague();watchAwCounts();if(awMode){$('awWeekLabel').textContent=$('weekLabel').textContent;watchAwDay();}showFeedback('voteFeedback','');updateCountdown();
 }
 $('weekSelect').addEventListener('change',event=>{
   selectedWeekOffset=Number(event.target.value)===1?1:0;
@@ -554,7 +598,7 @@ async function main(){
     // Firebase Anonymous används osynligt för att skilja enheter åt.
     onAuthStateChanged(auth,u=>{
       if(u&&!u.isAnonymous){signOut(auth).catch(err=>showStatus('Kunde inte byta från tidigare inloggning: '+err.message,'error'));return;}
-      unsubscribeVotes();unsubscribePlaces();unsubscribeChat();unsubscribeReactions();unsubscribeDuel();duelResult=null;duelGeneration++;awCountUnsubs.forEach(fn=>fn());awCountUnsubs=[];awCountGeneration++;awUnsubAttendees();awUnsubChat();votes=[];suggestions=[];user=u;ready=!!u;
+      unsubscribeVotes();unsubscribePlaces();unsubscribeChat();unsubscribeNews();unsubscribeReactions();unsubscribeDuel();duelResult=null;duelGeneration++;awCountUnsubs.forEach(fn=>fn());awCountUnsubs=[];awCountGeneration++;awUnsubAttendees();awUnsubChat();votes=[];suggestions=[];user=u;ready=!!u;
 
       $('welcomeName').textContent=displayName;
       showLogin();
