@@ -96,6 +96,15 @@
         <p id="newsFeedback" class="feedback" role="status"></p>
       </section>
       <div id="newsList" class="news-list" aria-live="polite">Laddar nyheter ...</div>
+      <section class="treasury-panel" aria-labelledby="treasuryHeading">
+        <div class="treasury-heading"><div><h2 id="treasuryHeading">💰 Gemensamma kassan</h2><p class="muted">Boostar och veto-röster</p></div><strong id="treasuryTotal">0 kr</strong></div>
+        <div id="treasuryList" class="treasury-list" aria-live="polite">Laddar transaktioner ...</div>
+        <form id="vetoRegisterForm" class="treasury-admin" hidden>
+          <label for="vetoPayer">Registrera betalt veto (99 kr)</label>
+          <div class="treasury-admin-row"><input id="vetoPayer" maxlength="60" placeholder="Namn (valfritt)"><button id="vetoRegisterButton" type="submit">+ Registrera veto</button></div>
+          <p id="vetoRegisterFeedback" class="feedback" role="status"></p>
+        </form>
+      </section>
     </section>
   </aside>
   <aside class="chat-sidebar" aria-label="Lunchsnacket">
