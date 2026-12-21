@@ -483,7 +483,7 @@ function watchTreasury(){
       const amount=document.createElement('b');amount.textContent='+'+entry.amount+' kr';row.append(detail,amount);list.append(row);
     }
   };
-  unsubscribeTreasuryBoosts=onSnapshot(query(collectionGroup(db,'boosts'),orderBy('createdAt','desc')),snapshot=>{
+  unsubscribeTreasuryBoosts=onSnapshot(collectionGroup(db,'boosts'),snapshot=>{
     boostItems=snapshot.docs.map(d=>{const x=d.data();return {id:d.id,type:'boost',amount:10,name:x.voterName||'Okänd',date:x.createdAt?.toDate?x.createdAt.toDate():null}});
     render();
   },err=>{total.textContent='Kunde inte läsa';list.textContent='Kunde inte läsa boostar: '+err.message});
