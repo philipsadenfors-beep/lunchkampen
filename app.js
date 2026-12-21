@@ -407,6 +407,18 @@ function renderAdminVotes(){
     }catch(err){showFeedback('adminFeedback','Kunde inte aktivera boost: '+err.message,true);boostButton.disabled=false}
    });
    actions.append(boostButton);
+   if(boosted){
+    const removeBoostButton=document.createElement('button');removeBoostButton.type='button';removeBoostButton.className='admin-delete';removeBoostButton.textContent='Ta bort boost';
+    removeBoostButton.addEventListener('click',async()=>{
+     if(!isAdmin()||!confirm('Ta bort boosten för '+(vote.voterName||'denna användare')+'? Rösten återgår till 1 röst.'))return;
+     removeBoostButton.disabled=true;
+     try{
+      await deleteDoc(doc(db,'weeks',weekId,'days',String(activeDay),'boosts',vote.id));
+      showFeedback('adminFeedback','Boosten borttagen. Rösten räknas nu som 1.');
+     }catch(err){showFeedback('adminFeedback','Kunde inte ta bort boosten: '+err.message,true);removeBoostButton.disabled=false}
+    });
+    actions.append(removeBoostButton);
+   }
   }
   const button=document.createElement('button');button.type='button';button.className='admin-delete';button.textContent='Ta bort röst';
   button.addEventListener('click',async()=>{
