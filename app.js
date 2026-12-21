@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, limit, getDocs, getDocsFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy, limit, collectionGroup, getDocs, getDocsFromServer, runTransaction } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const ADMIN_PASS='Phille123';
@@ -22,7 +22,7 @@ const DEFAULT_PLACES = [
   {id:'start-piren',name:'Piren'}
 ];
 const $ = id => document.getElementById(id);
-let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeNews=()=>{},unsubscribeReactions=()=>{},reactions=[],ready=false;
+let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeNews=()=>{},unsubscribeReactions=()=>{},unsubscribeTreasuryBoosts=()=>{},unsubscribeTreasuryVetos=()=>{},reactions=[],ready=false;
 const LOGIN_KEY='lunchkampen-account-session';
 let displayName='',accountId='',accounts=[],unsubscribeAccounts=()=>{};
 const normalName=n=>n.trim().replace(/\s+/g,' ');
@@ -458,10 +458,52 @@ function watchChat(){
   },e=>{list.textContent='Kunde inte läsa chatten: '+e.message});
 }
 function renderNewsAdminState(){
+  const vetoForm=$('vetoRegisterForm');if(vetoForm)vetoForm.hidden=!isAdmin();
   const form=$('newsAdmin');if(form)form.hidden=!isAdmin();
   const list=$('newsList');if(list&&isAdmin())list.classList.add('news-admin-visible');
   else if(list)list.classList.remove('news-admin-visible');
 }
+function watchTreasury(){
+  unsubscribeTreasuryBoosts();unsubscribeTreasuryVetos();
+  const total=$('treasuryTotal'),list=$('treasuryList');
+  if(!user){total.textContent='Ansluter ...';list.textContent='Laddar transaktioner ...';return}
+  let boostItems=[],vetoItems=[];
+  const render=()=>{
+    const items=[...boostItems,...vetoItems].sort((a,b)=>(b.date?.getTime?.()||0)-(a.date?.getTime?.()||0));
+    const sum=boostItems.length*10+vetoItems.reduce((n,x)=>n+x.amount,0);
+    total.textContent=sum.toLocaleString('sv-SE')+' kr';
+    list.replaceChildren();
+    if(!items.length){const empty=document.createElement('p');empty.className='small';empty.textContent='Inga registrerade transaktioner ännu.';list.append(empty);return}
+    for(const entry of items.slice(0,8)){
+      const row=document.createElement('div');row.className='treasury-transaction';
+      const detail=document.createElement('div');detail.className='treasury-detail';
+      const name=document.createElement('strong');name.textContent=entry.type==='boost'?'🚀 Boost':'🛑 Veto';
+      const meta=document.createElement('small');meta.textContent=(entry.name||'Okänd')+' · '+(entry.date?new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'short'}).format(entry.date):'Nyss');
+      detail.append(name,meta);
+      const amount=document.createElement('b');amount.textContent='+'+entry.amount+' kr';row.append(detail,amount);list.append(row);
+    }
+  };
+  unsubscribeTreasuryBoosts=onSnapshot(query(collectionGroup(db,'boosts'),orderBy('createdAt','desc')),snapshot=>{
+    boostItems=snapshot.docs.map(d=>{const x=d.data();return {id:d.id,type:'boost',amount:10,name:x.voterName||'Okänd',date:x.createdAt?.toDate?x.createdAt.toDate():null}});
+    render();
+  },err=>{total.textContent='Kunde inte läsa';list.textContent='Kunde inte läsa boostar: '+err.message});
+  unsubscribeTreasuryVetos=onSnapshot(query(collection(db,'treasuryTransactions'),orderBy('createdAt','desc')),snapshot=>{
+    vetoItems=snapshot.docs.map(d=>{const x=d.data();return {id:d.id,type:x.type,amount:Number(x.amount)||0,name:x.name||'Okänd',date:x.createdAt?.toDate?x.createdAt.toDate():null}}).filter(x=>x.type==='veto');
+    render();
+  },err=>{list.textContent='Kunde inte läsa veto-transaktioner: '+err.message});
+}
+$('vetoRegisterForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!isAdmin()||!user)return;
+  const name=$('vetoPayer').value.trim()||'Ej angivet',button=$('vetoRegisterButton');
+  button.disabled=true;
+  try{
+    await addDoc(collection(db,'treasuryTransactions'),{type:'veto',amount:99,name:name.slice(0,60),createdBy:user.uid,createdAt:serverTimestamp()});
+    $('vetoPayer').value='';$('vetoRegisterFeedback').textContent='Veto registrerat i gemensamma kassan.';
+  }catch(err){$('vetoRegisterFeedback').textContent='Kunde inte registrera veto: '+err.message}
+  finally{button.disabled=false}
+});
+
 function watchNews(){
   unsubscribeNews();
   const list=$('newsList');list.replaceChildren();
@@ -620,7 +662,7 @@ async function main(){
       if(u){watchAccounts();
         showStatus('● Ansluten – röster delas med kollegorna','ok');
         unsubscribePlaces=onSnapshot(collection(db,'restaurants'),s=>{suggestions=s.docs.map(d=>({id:d.id,...d.data()}));renderPlaces()},err=>showStatus('Kunde inte läsa restauranger: '+err.message,'error'));
-        watchVotes();watchChat();watchNews();watchReactions();refreshLeague();watchAwCounts();if(awMode)watchAwDay();
+        watchVotes();watchChat();watchNews();watchTreasury();watchReactions();refreshLeague();watchAwCounts();if(awMode)watchAwDay();
       } else {showStatus('Ansluter till röstningen ...');signInAnonymously(auth).catch(err=>showStatus('Anslutning misslyckades. Kontrollera att Anonymous är aktiverat i Firebase: '+err.message,'error'));}
       if(!u){unsubscribeAccounts();accounts=[];updateAccountOptions();showLogin()}
       renderPlaces();renderResults();renderAwTabs();if(!u){awAttendees=[];renderAwAttendees();}
