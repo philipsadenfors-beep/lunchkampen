@@ -228,3 +228,23 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;background-im
   .shell{padding:0 12px}
   .news-sidebar,.chat-sidebar{padding:0 12px}
 }
+
+/* Gemensam kassa under nyhetsflödet */
+.treasury-panel{flex:none;margin-top:12px;padding:13px;border:1px solid #d5dfc9;border-radius:12px;background:#f8fff2}
+.treasury-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.treasury-heading h2{margin:0;color:#145239;font:800 17px Outfit,sans-serif}
+.treasury-heading p{margin:3px 0 0;font-size:11px}
+.treasury-heading>strong{font:900 25px Outfit,sans-serif;color:#145239;white-space:nowrap}
+.treasury-list{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto}
+.treasury-transaction{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 9px;border:1px solid #e3eadc;border-radius:9px;background:#fff}
+.treasury-detail{display:flex;flex-direction:column;gap:2px;min-width:0}
+.treasury-detail strong{font-size:12px;color:#24563c}
+.treasury-detail small{font-size:10px;color:#728276;overflow-wrap:anywhere}
+.treasury-transaction>b{font-size:13px;color:#287344;white-space:nowrap}
+.treasury-admin{margin-top:10px;padding-top:10px;border-top:1px solid #dce8d5}
+.treasury-admin[hidden]{display:none!important}
+.treasury-admin label{display:block;font-size:11px;font-weight:800;color:#315d42;margin-bottom:5px}
+.treasury-admin-row{display:flex;gap:6px}
+.treasury-admin-row input{min-width:0;flex:1;padding:8px;border:1px solid #cbd9c5;border-radius:8px;font:inherit;font-size:12px}
+.treasury-admin-row button{padding:8px 10px;border:0;border-radius:8px;background:#155b40;color:white;font-size:11px;font-weight:800;cursor:pointer}
+.treasury-admin .feedback{font-size:11px;margin:5px 0 0}
