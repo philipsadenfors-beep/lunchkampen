@@ -90,7 +90,7 @@ service cloud.firestore {
    allow update, delete: if false;
   }
   // Läsning av boostar via collectionGroup för kassans totalsumma och historik.
-  match /{path=**}/boosts/{boostId} { allow read: if visitor(); }
+  match /{path=**}/boosts/{boostId} { allow read: if visitor(); allow delete: if visitor(); }
 
   match /weeks/{weekId}/days/{dayId}/boosts/{voteId} {
    allow read: if visitor();
