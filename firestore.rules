@@ -78,6 +78,20 @@ service cloud.firestore {
   // Gemensam lunchduell. Resultatet kan bara skapas en gång, aldrig ändras eller tas bort.
   // BOOSTAR: extra röstvikt på utvalda röster.
   // visitor() är inte en säker admin-kontroll.
+  match /treasuryTransactions/{transactionId} {
+   allow read: if visitor();
+   allow create: if visitor()
+    && request.resource.data.keys().hasOnly(['type','amount','name','createdBy','createdAt'])
+    && request.resource.data.type == 'veto'
+    && request.resource.data.amount == 99
+    && request.resource.data.name is string && request.resource.data.name.size() <= 60
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.createdAt == request.time;
+   allow update, delete: if false;
+  }
+  // Läsning av boostar via collectionGroup för kassans totalsumma och historik.
+  match /{path=**}/boosts/{boostId} { allow read: if visitor(); }
+
   match /weeks/{weekId}/days/{dayId}/boosts/{voteId} {
    allow read: if visitor();
    allow create: if visitor() && validDay(weekId,dayId)
