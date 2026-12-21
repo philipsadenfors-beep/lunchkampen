@@ -492,11 +492,22 @@ function watchTreasury(){
       const name=document.createElement('strong');name.textContent=entry.type==='boost'?'🚀 Boost':'🛑 Veto';
       const meta=document.createElement('small');meta.textContent=(entry.name||'Okänd')+' · '+(entry.date?new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'short'}).format(entry.date):'Nyss');
       detail.append(name,meta);
-      const amount=document.createElement('b');amount.textContent='+'+entry.amount+' kr';row.append(detail,amount);list.append(row);
+      const amount=document.createElement('b');amount.textContent='+'+entry.amount+' kr';row.append(detail,amount);
+      if(entry.type==='boost'&&isAdmin()){
+        const remove=document.createElement('button');remove.type='button';remove.className='admin-delete treasury-delete';remove.textContent='Radera';
+        remove.addEventListener('click',async()=>{
+          if(!isAdmin()||!confirm('Ta bort denna boost från gemensamma kassan?'))return;
+          remove.disabled=true;
+          try{await deleteDoc(entry.ref)}
+          catch(err){showFeedback('treasuryFeedback','Kunde inte radera boosten: '+err.message,true);remove.disabled=false}
+        });
+        row.append(remove);
+      }
+      list.append(row);
     }
   };
   unsubscribeTreasuryBoosts=onSnapshot(collectionGroup(db,'boosts'),snapshot=>{
-    boostItems=snapshot.docs.map(d=>{const x=d.data();return {id:d.id,type:'boost',amount:10,name:x.voterName||'Okänd',date:x.createdAt?.toDate?x.createdAt.toDate():null}});
+    boostItems=snapshot.docs.map(d=>{const x=d.data();return {id:d.id,ref:d.ref,type:'boost',amount:10,name:x.voterName||'Okänd',date:x.createdAt?.toDate?x.createdAt.toDate():null}});
     render();
   },err=>{total.textContent='Kunde inte läsa';list.textContent='Kunde inte läsa boostar: '+err.message});
   unsubscribeTreasuryVetos=onSnapshot(query(collection(db,'treasuryTransactions'),orderBy('createdAt','desc')),snapshot=>{
