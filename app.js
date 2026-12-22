@@ -854,8 +854,9 @@ async function refreshLeague(){
   if(!ranked.length)list.textContent='Inga röster de senaste 30 dagarna.';
   for(let i=0;i<ranked.length;i++){
    const line=document.createElement('div');line.className='league-entry';
-   const remaining=10-(ranked[i].score%10||0);
-   line.textContent=(i+1)+'. '+ranked[i].name+' — '+ranked[i].score+' poäng · '+remaining+' till nästa gratisboost';
+   const nextBoostAt=(Math.floor(ranked[i].score/10)+1)*10;
+   const remaining=nextBoostAt-ranked[i].score;
+   line.textContent=(i+1)+'. '+ranked[i].name+' — '+ranked[i].score+' poäng · nästa boost vid '+nextBoostAt+' ('+remaining+' röster kvar)';
    list.append(line);
   }
   const dates=[...myDates].sort((x,y)=>y-x);let streak=0;
