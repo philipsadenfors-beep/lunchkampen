@@ -351,7 +351,7 @@ function renderResults(){
   for(let i=0;i<visibleResults.length;i++){
     const r=visibleResults[i],row=document.createElement('div');row.className='result';
     if(r.count===max&&max>0)row.classList.add('leader');row.dataset.restaurantId=r.id;
-    const voters=votes.filter(v=>v.restaurantId===r.id).map(v=>(v.voterName||decodeURIComponent(v.nameKey||''))+(hasActiveBoost(v.id)?' 🚀 BOOSTAD':'' )).sort((a,b)=>a.localeCompare(b,'sv'));
+    const voters=votes.filter(v=>v.restaurantId===r.id).map(v=>(v.voterName||decodeURIComponent(v.nameKey||''))+(freeBoosts.some(b=>b.id===v.id)?' 🎁 GRATISBOOST':boosts.some(b=>b.id===v.id)?' 🚀 BOOSTAD':'')).sort((a,b)=>a.localeCompare(b,'sv'));
     row.title=voters.length?'Röstat: '+voters.join(', '):'Inga röster ännu';row.tabIndex=0;row.setAttribute('aria-label',`${r.name}, ${plural(r.count)}. ${voters.length?'Röstat: '+voters.join(', '):'Inga röster ännu'}`);
     const head=document.createElement('div');head.className='result-head';
     const name=document.createElement('span');name.className='result-name';name.textContent=`${i+1}. ${r.name}${r.count===max&&max>0?' 🏆':''}`;
