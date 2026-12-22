@@ -427,8 +427,9 @@ function renderAdminVotes(){
    if(!isAdmin()||!confirm('Ta bort rösten från '+(vote.voterName||'Okänd')+'?'))return;
    button.disabled=true;
    try{
-    if(boosted)await deleteDoc(doc(db,'weeks',weekId,'days',String(activeDay),'boosts',vote.id));
-    await deleteDoc(doc(db,'weeks',weekId,'days',String(activeDay),'votes',vote.id));
+    // Betald och gratis boost hanteras tillsammans med rösten.
+    await deleteVoteAndRefundBoost(vote);
+    // Rösten och eventuell boost har redan tagits bort i transaktionen.
     showFeedback('adminFeedback','Rösten borttagen.');
    }catch(err){showFeedback('adminFeedback','Kunde inte ta bort rösten: '+err.message,true);button.disabled=false}
   });
@@ -447,6 +448,26 @@ $('adminLoginForm').addEventListener('submit',event=>{
 });
 $('adminCancel').addEventListener('click',()=>{$('adminUnlock').hidden=true});
 
+async function deleteVoteAndRefundBoost(vote){
+ const dayPath=['weeks',weekId,'days',String(activeDay)];
+ const voteRef=doc(db,...dayPath,'votes',vote.id);
+ const paidRef=doc(db,...dayPath,'boosts',vote.id);
+ const freeRef=doc(db,...dayPath,'freeBoosts',vote.id);
+ await runTransaction(db,async transaction=>{
+  const freeSnap=await transaction.get(freeRef);
+  let ownerRef=null,ownerSnap=null;
+  if(freeSnap.exists()&&freeSnap.data().accountId){
+   ownerRef=doc(db,'accounts',freeSnap.data().accountId);
+   ownerSnap=await transaction.get(ownerRef);
+  }
+  if(freeSnap.exists()){
+   if(ownerRef&&ownerSnap?.exists())transaction.update(ownerRef,{freeBoostsAvailable:(Number(ownerSnap.data().freeBoostsAvailable)||0)+1});
+   transaction.delete(freeRef);
+  }
+  transaction.delete(paidRef);
+  transaction.delete(voteRef);
+ });
+}
 function myVoteDocId(){return accountId||user?.uid||''}
 function makeNameKey(s){return encodeURIComponent(s.trim().replace(/\s+/g,' ').toLocaleLowerCase('sv-SE'))}
 function watchVotes(){unsubscribeVotes();unsubscribeBoosts();unsubscribeFreeBoosts();watchDuelResult();votes=[];boosts=[];freeBoosts=[];renderResults();if(!user)return;
@@ -657,7 +678,7 @@ $('undoButton').addEventListener('click',async()=>{
   if(!votingOpen())return showFeedback('voteFeedback','Röstningen är stängd. Rösten kan inte ändras efter kl. '+closingTime()+'.',true);
   $('undoButton').disabled=true;
   try{
-    await deleteDoc(doc(db,'weeks',weekId,'days',String(activeDay),'votes',myVoteDocId()));
+    await deleteVoteAndRefundBoost(myVote);
     showFeedback('voteFeedback','Din röst är ångrad. Du kan rösta igen.');
   }catch(err){showFeedback('voteFeedback','Kunde inte ångra rösten. Firebase-reglerna måste uppdateras: '+err.message,true)}
   renderResults();
