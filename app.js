@@ -775,7 +775,7 @@ $('resultList').addEventListener('click',async event=>{
  finally{button.disabled=false;renderReactionCounts()}
 });
 async function grantFreeBoostsForScore(score){
- if(!accountId||score<10)return;
+ if(!accountId)return;
  const milestone=Math.floor(score/10),ref=doc(db,'accounts',accountId);
  try{
   await runTransaction(db,async transaction=>{
@@ -865,7 +865,7 @@ async function refreshLeague(){
   }
   $('streakStatus').textContent=(streak>=10?'👑':streak>=5?'🥇':streak>=3?'🔥':'🍽️')+' '+streak+' dagar i följd (senaste 30 dagarna)';
   const mine=accountId?scores.get(accountId.toLocaleLowerCase('sv-SE')):null;
-  if(mine)await grantFreeBoostsForScore(mine.score);
+  if(accountId)await grantFreeBoostsForScore(mine?.score||0);
   renderFreeBoostProfile();
  }catch(err){$('leagueList').textContent='Kunde inte läsa lunchligan: '+err.message}
  finally{leagueLoading=false}
