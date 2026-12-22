@@ -22,10 +22,11 @@ const DEFAULT_PLACES = [
   {id:'start-piren',name:'Piren'}
 ];
 const $ = id => document.getElementById(id);
-let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeNews=()=>{},unsubscribeReactions=()=>{},unsubscribeTreasuryBoosts=()=>{},unsubscribeTreasuryVetos=()=>{},reactions=[],ready=false;
+let auth,db,user=null,weekId='',selectedWeekOffset=0,baseWeekId='',activeDay=0,votes=[],boosts=[],freeBoosts=[],suggestions=[],unsubscribeVotes=()=>{},unsubscribeBoosts=()=>{},unsubscribeFreeBoosts=()=>{},unsubscribePlaces=()=>{},unsubscribeChat=()=>{},unsubscribeNews=()=>{},unsubscribeReactions=()=>{},unsubscribeTreasuryBoosts=()=>{},unsubscribeTreasuryVetos=()=>{},reactions=[],ready=false;
 const LOGIN_KEY='lunchkampen-account-session';
 let displayName='',accountId='',accounts=[],unsubscribeAccounts=()=>{};
 const normalName=n=>n.trim().replace(/\s+/g,' ');
+function hasActiveBoost(voteId){return boosts.some(b=>b.id===voteId)||freeBoosts.some(b=>b.id===voteId)}
 function loginDay(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function savedLogin(){try{const value=JSON.parse(localStorage.getItem(LOGIN_KEY)||'null');return value?.day===loginDay()?value:null}catch{return null}}
 function applyName(name,id){displayName=name;accountId=id||'';$('voterName').value=name;$('awName').value=name;$('welcomeName').textContent=name}
@@ -107,7 +108,7 @@ $('registerForm').addEventListener('submit',async event=>{
  if(accounts.some(x=>x.id===id))return gateError('Användarnamnet är redan registrerat.');
  try{
   const salt=crypto.randomUUID(),hash=await passwordHash(name,password,salt);
-  await setDoc(doc(db,'accounts',id),{name,salt,passwordHash:hash,active:true,createdAt:serverTimestamp()});
+  await setDoc(doc(db,'accounts',id),{name,salt,passwordHash:hash,active:true,freeBoostsAvailable:0,freeBoostsGranted:0,createdAt:serverTimestamp()});
   localStorage.setItem(LOGIN_KEY,JSON.stringify({id,day:loginDay()}));
   applyName(name,id);$('nameGate').hidden=true;gateError('');renderResults();
  }catch(err){gateError('Registrering misslyckades: '+err.message)}
@@ -321,7 +322,7 @@ function renderTieWheel(leaders){
 }
 function renderResults(){
   const ballot=places(),counts=new Map(ballot.map(r=>[r.id,0]));
-  for(const v of votes){if(v.restaurantId!==LUNCHBOX_ID)counts.set(v.restaurantId,(counts.get(v.restaurantId)||0)+1+(boosts.some(b=>b.id===v.id)?1:0));}
+  for(const v of votes){if(v.restaurantId!==LUNCHBOX_ID)counts.set(v.restaurantId,(counts.get(v.restaurantId)||0)+1+(hasActiveBoost(v.id)?1:0));}
   const sorted=ballot.map(r=>({...r,count:counts.get(r.id)||0})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'sv'));
   const max=sorted[0]?.count||0;
   const leaders=sorted.filter(r=>r.count===max&&max>0);
@@ -338,14 +339,14 @@ function renderResults(){
   if(!participants.length){const empty=document.createElement('p');empty.className='participants-empty';empty.textContent='Ingen har röstat den här dagen ännu.';participantList.append(empty)}
   else for(const person of participants){const tag=document.createElement('span');tag.className='participant-tag';tag.textContent=person;participantList.append(tag)}
   if(lunchboxPeople.length){const box=document.createElement('div');box.className='lunchbox-people';box.textContent='🥪🛒 Matlåda / Hemköp (avstår): '+lunchboxPeople.join(', ');participantList.append(box)}
-  $('totalVotes').textContent=plural(votes.filter(v=>v.restaurantId!==LUNCHBOX_ID).reduce((sum,v)=>sum+1+(boosts.some(b=>b.id===v.id)?1:0),0));
+  $('totalVotes').textContent=plural(votes.filter(v=>v.restaurantId!==LUNCHBOX_ID).reduce((sum,v)=>sum+1+(hasActiveBoost(v.id)?1:0),0));
   $('resultTitle').textContent='Ställningen – '+DAYS[activeDay];
   const list=$('resultList');list.replaceChildren();
   const visibleResults=sorted.filter(r=>r.count>0);
   for(let i=0;i<visibleResults.length;i++){
     const r=visibleResults[i],row=document.createElement('div');row.className='result';
     if(r.count===max&&max>0)row.classList.add('leader');row.dataset.restaurantId=r.id;
-    const voters=votes.filter(v=>v.restaurantId===r.id).map(v=>(v.voterName||decodeURIComponent(v.nameKey||''))+(boosts.some(b=>b.id===v.id)?' 🚀 BOOSTAD':'' )).sort((a,b)=>a.localeCompare(b,'sv'));
+    const voters=votes.filter(v=>v.restaurantId===r.id).map(v=>(v.voterName||decodeURIComponent(v.nameKey||''))+(hasActiveBoost(v.id)?' 🚀 BOOSTAD':'' )).sort((a,b)=>a.localeCompare(b,'sv'));
     row.title=voters.length?'Röstat: '+voters.join(', '):'Inga röster ännu';row.tabIndex=0;row.setAttribute('aria-label',`${r.name}, ${plural(r.count)}. ${voters.length?'Röstat: '+voters.join(', '):'Inga röster ännu'}`);
     const head=document.createElement('div');head.className='result-head';
     const name=document.createElement('span');name.className='result-name';name.textContent=`${i+1}. ${r.name}${r.count===max&&max>0?' 🏆':''}`;
@@ -360,6 +361,7 @@ function renderResults(){
   if(!visibleResults.length){const p=document.createElement('p');p.className='empty';p.textContent='Inga röster ännu.';list.append(p)}
   renderReactionCounts();
   renderAdminVotes();
+  renderFreeBoostProfile();
   const hasVoted=!!accountId&&votes.some(v=>v.accountId===accountId||(!v.accountId&&v.createdBy===user?.uid));
   $('paidActions').hidden=!hasVoted||awMode;
   if(!hasVoted)$('swishInfo').hidden=true;
@@ -388,7 +390,7 @@ function renderAdminVotes(){
  for(const vote of votes.slice().sort((x,y)=>(x.voterName||'').localeCompare(y.voterName||'','sv'))){
   const item=document.createElement('div');item.className='admin-vote';
   const name=document.createElement('span');
-  const boosted=boosts.some(b=>b.id===vote.id);
+  const boosted=hasActiveBoost(vote.id);
   const place=vote.restaurantId===LUNCHBOX_ID?'Matlåda / Hemköp':places().find(p=>p.id===vote.restaurantId)?.name||vote.restaurantId;
   name.textContent=(vote.voterName||'Okänd')+' — '+place+(boosted?' · 🚀 BOOSTAD (2 röster)':'');
   const actions=document.createElement('div');actions.className='admin-vote-actions';
@@ -447,10 +449,11 @@ $('adminCancel').addEventListener('click',()=>{$('adminUnlock').hidden=true});
 
 function myVoteDocId(){return accountId||user?.uid||''}
 function makeNameKey(s){return encodeURIComponent(s.trim().replace(/\s+/g,' ').toLocaleLowerCase('sv-SE'))}
-function watchVotes(){unsubscribeVotes();unsubscribeBoosts();watchDuelResult();votes=[];boosts=[];renderResults();if(!user)return;
+function watchVotes(){unsubscribeVotes();unsubscribeBoosts();unsubscribeFreeBoosts();watchDuelResult();votes=[];boosts=[];freeBoosts=[];renderResults();if(!user)return;
   const dayPath=['weeks',weekId,'days',String(activeDay)];
   unsubscribeVotes=onSnapshot(collection(db,...dayPath,'votes'),s=>{votes=s.docs.map(d=>({id:d.id,...d.data()}));renderResults();maybeCelebrate()},e=>showStatus('Kunde inte läsa röster: '+e.message,'error'));
   unsubscribeBoosts=onSnapshot(collection(db,...dayPath,'boosts'),s=>{boosts=s.docs.map(d=>({id:d.id,...d.data()}));renderResults()},e=>showStatus('Kunde inte läsa boostar: '+e.message,'error'));
+  unsubscribeFreeBoosts=onSnapshot(collection(db,...dayPath,'freeBoosts'),s=>{freeBoosts=s.docs.map(d=>({id:d.id,...d.data()}));renderResults()},e=>showStatus('Kunde inte läsa gratisboostar: '+e.message,'error'));
 }
 function watchChat(){
   unsubscribeChat();const list=$('chatMessages');list.replaceChildren();
@@ -676,7 +679,7 @@ async function main(){
     // Firebase Anonymous används osynligt för att skilja enheter åt.
     onAuthStateChanged(auth,u=>{
       if(u&&!u.isAnonymous){signOut(auth).catch(err=>showStatus('Kunde inte byta från tidigare inloggning: '+err.message,'error'));return;}
-      unsubscribeVotes();unsubscribePlaces();unsubscribeChat();unsubscribeNews();unsubscribeReactions();unsubscribeDuel();duelResult=null;duelGeneration++;awCountUnsubs.forEach(fn=>fn());awCountUnsubs=[];awCountGeneration++;awUnsubAttendees();awUnsubChat();votes=[];suggestions=[];user=u;ready=!!u;
+      unsubscribeVotes();unsubscribePlaces();unsubscribeChat();unsubscribeNews();unsubscribeReactions();unsubscribeFreeBoosts();unsubscribeDuel();duelResult=null;duelGeneration++;awCountUnsubs.forEach(fn=>fn());awCountUnsubs=[];awCountGeneration++;awUnsubAttendees();awUnsubChat();votes=[];suggestions=[];user=u;ready=!!u;
 
       $('welcomeName').textContent=displayName;
       showLogin();
@@ -745,41 +748,95 @@ $('resultList').addEventListener('click',async event=>{
  }catch(err){showStatus('Kunde inte spara reaktion: '+err.message,'error')}
  finally{button.disabled=false;renderReactionCounts()}
 });
+async function grantFreeBoostsForScore(score){
+ if(!accountId||score<10)return;
+ const milestone=Math.floor(score/10),ref=doc(db,'accounts',accountId);
+ try{
+  await runTransaction(db,async transaction=>{
+   const snapshot=await transaction.get(ref);
+   if(!snapshot.exists())return;
+   const data=snapshot.data(),granted=Number(data.freeBoostsGranted)||0;
+   if(milestone<=granted)return;
+   const extra=milestone-granted;
+   transaction.update(ref,{freeBoostsGranted:milestone,freeBoostsAvailable:(Number(data.freeBoostsAvailable)||0)+extra});
+  });
+ }catch(err){console.warn('Kunde inte dela ut gratisboost:',err)}
+}
+function renderFreeBoostProfile(){
+ const balance=$('freeBoostBalance'),button=$('activateFreeBoost'),note=$('freeBoostNote');
+ if(!balance||!button||!note)return;
+ if(!accountId){balance.textContent='Logga in för att se dina gratisboostar.';button.disabled=true;note.textContent='';return}
+ const member=accounts.find(x=>x.id===accountId),available=Number(member?.freeBoostsAvailable)||0;
+ balance.textContent=available+' gratisboost'+(available===1?'':'ar')+' tillgänglig'+(available===1?'':'a');
+ const ownVote=votes.find(v=>v.accountId===accountId),already=ownVote&&hasActiveBoost(ownVote.id);
+ button.disabled=!ready||available<1||!ownVote||!!already;
+ if(already)note.textContent='Din röst har redan en aktiv boost.';
+ else if(!ownVote)note.textContent='Rösta först på dagens lunchställe för att kunna aktivera en boost.';
+ else if(available<1)note.textContent='Du får en gratisboost när du når 10 röster under rullande 30 dagar.';
+ else note.textContent='Aktivera gratisboosten på din röst för '+DAYS[activeDay].toLowerCase()+'.';
+}
+$('activateFreeBoost').addEventListener('click',async()=>{
+ if(!ready||!user||!accountId)return;
+ const ownVote=votes.find(v=>v.accountId===accountId);
+ if(!ownVote||hasActiveBoost(ownVote.id))return;
+ const button=$('activateFreeBoost'),accountRef=doc(db,'accounts',accountId);
+ const freeRef=doc(db,'weeks',weekId,'days',String(activeDay),'freeBoosts',ownVote.id);
+ button.disabled=true;
+ try{
+  await runTransaction(db,async transaction=>{
+   const [accountSnap,boostSnap]=await Promise.all([transaction.get(accountRef),transaction.get(freeRef)]);
+   if(!accountSnap.exists())throw new Error('Kontot hittades inte.');
+   if(boostSnap.exists())throw new Error('Den här rösten har redan en boost.');
+   const available=Number(accountSnap.data().freeBoostsAvailable)||0;
+   if(available<1)throw new Error('Du har ingen gratisboost tillgänglig.');
+   transaction.update(accountRef,{freeBoostsAvailable:available-1});
+   transaction.set(freeRef,{voteId:ownVote.id,voterName:ownVote.voterName||displayName,restaurantId:ownVote.restaurantId,accountId,createdBy:user.uid,createdAt:serverTimestamp()});
+  });
+  showFeedback('freeBoostFeedback','🚀 Gratisboosten är aktiverad! Din röst räknas som två.');
+ }catch(err){showFeedback('freeBoostFeedback','Kunde inte aktivera gratisboosten: '+err.message,true)}
+ finally{renderFreeBoostProfile()}
+});
 async function refreshLeague(){
  if(leagueLoading||!user)return;
  leagueLoading=true;
- const current=selectedWeek(),days=[];
- for(let w=0;w<4;w++){
+ const current=workingWeek(),days=[];
+ for(let w=0;w<7;w++){
   const monday=new Date(current.monday);monday.setUTCDate(monday.getUTCDate()-7*w);
   const iw=isoWeek(monday),id=iw.year+'-W'+String(iw.week).padStart(2,'0');
-  for(let day=0;day<5;day++)days.push({id,day,date:new Date(monday.getTime()+day*86400000).getTime()});
+  for(let day=0;day<5;day++)days.push({id,day});
  }
+ const cutoff=Date.now()-30*86400000,now=Date.now();
  try{
   const snapshots=await Promise.all(days.map(x=>getDocs(collection(db,'weeks',x.id,'days',String(x.day),'votes'))));
   if(!user)return;
   const scores=new Map(),myDates=new Set();
-  snapshots.forEach((snap,i)=>snap.forEach(d=>{
-   const v=d.data();if(v.restaurantId===LUNCHBOX_ID)return;
-   if(!v.createdAt?.toMillis||v.createdAt.toMillis()<Date.parse('2026-11-02T21:29:00Z'))return;
-   // Firebase-UID kan skilja sig mellan enheter. Gruppera på registrerat
-   // användarnamn (accountId), med normaliserat namn för äldre röster.
+  snapshots.forEach(snap=>snap.forEach(d=>{
+   const v=d.data(),timestamp=v.createdAt?.toMillis?.();
+   if(v.restaurantId===LUNCHBOX_ID||!timestamp||timestamp<cutoff||timestamp>now)return;
    const display=(v.voterName||'').trim()||(v.nameKey?decodeURIComponent(v.nameKey):'Okänd');
-   const normalizedName=makeNameKey(display);
-   const key=(v.accountId||normalizedName||v.nameKey||'').toLocaleLowerCase('sv-SE');
+   const normalizedName=makeNameKey(display),key=(v.accountId||normalizedName||v.nameKey||'').toLocaleLowerCase('sv-SE');
    if(!key)return;
-   const current=scores.get(key)||{name:display,score:0};
-   current.score++;current.name=display;scores.set(key,current);
-   if((accountId&&key===accountId.toLocaleLowerCase('sv-SE'))||
-      (!accountId&&normalizedName===makeNameKey(displayName)))myDates.add(days[i].date);
+   const entry=scores.get(key)||{name:display,score:0};entry.score++;entry.name=display;scores.set(key,entry);
+   if(accountId&&key===accountId.toLocaleLowerCase('sv-SE'))myDates.add(new Date(timestamp).setUTCHours(0,0,0,0));
   }));
   const ranked=[...scores.values()].sort((x,y)=>y.score-x.score||x.name.localeCompare(y.name,'sv')).slice(0,10);
   const list=$('leagueList');list.replaceChildren();
-  if(!ranked.length)list.textContent='Inga röster ännu.';
-  for(let i=0;i<ranked.length;i++){const line=document.createElement('div');line.className='league-entry';line.textContent=(i+1)+'. '+ranked[i].name+' — '+ranked[i].score+' poäng';list.append(line)}
-  const dates=days.map(x=>x.date).sort((x,y)=>y-x);
-  let streak=0,started=false;
-  for(const date of dates){if(myDates.has(date)){streak++;started=true}else if(started)break}
-  $('streakStatus').textContent=(streak>=10?'👑':streak>=5?'🥇':streak>=3?'🔥':'🍽️')+' '+streak+' dagar i följd (senaste fyra veckorna)';
+  if(!ranked.length)list.textContent='Inga röster de senaste 30 dagarna.';
+  for(let i=0;i<ranked.length;i++){
+   const line=document.createElement('div');line.className='league-entry';
+   const remaining=10-(ranked[i].score%10||0);
+   line.textContent=(i+1)+'. '+ranked[i].name+' — '+ranked[i].score+' poäng · '+remaining+' till nästa gratisboost';
+   list.append(line);
+  }
+  const dates=[...myDates].sort((x,y)=>y-x);let streak=0;
+  if(dates.length){
+   const today=stockholmDate().getTime();
+   if(dates[0]===today){streak=1;for(let i=1;i<dates.length;i++){if(dates[i]===dates[i-1]-86400000)streak++;else break}}
+  }
+  $('streakStatus').textContent=(streak>=10?'👑':streak>=5?'🥇':streak>=3?'🔥':'🍽️')+' '+streak+' dagar i följd (senaste 30 dagarna)';
+  const mine=accountId?scores.get(accountId.toLocaleLowerCase('sv-SE')):null;
+  if(mine)await grantFreeBoostsForScore(mine.score);
+  renderFreeBoostProfile();
  }catch(err){$('leagueList').textContent='Kunde inte läsa lunchligan: '+err.message}
  finally{leagueLoading=false}
 }
