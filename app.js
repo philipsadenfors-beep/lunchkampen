@@ -79,7 +79,7 @@ function watchAccounts(){
  unsubscribeAccounts();
  unsubscribeAccounts=onSnapshot(collection(db,'accounts'),snapshot=>{
   accounts=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  updateAccountOptions();showLogin();renderAccountAdmin();
+  updateAccountOptions();showLogin();renderAccountAdmin();renderFreeBoostProfile();
  },err=>gateError('Kunde inte läsa användare: '+err.message));
 }
 function openRegistration(open){$('registerArea').hidden=!open;$('loginArea').hidden=open;gateError('')}
@@ -390,9 +390,9 @@ function renderAdminVotes(){
  for(const vote of votes.slice().sort((x,y)=>(x.voterName||'').localeCompare(y.voterName||'','sv'))){
   const item=document.createElement('div');item.className='admin-vote';
   const name=document.createElement('span');
-  const boosted=hasActiveBoost(vote.id);
+  const paidBoosted=boosts.some(b=>b.id===vote.id),freeBoosted=freeBoosts.some(b=>b.id===vote.id),boosted=paidBoosted||freeBoosted;
   const place=vote.restaurantId===LUNCHBOX_ID?'Matlåda / Hemköp':places().find(p=>p.id===vote.restaurantId)?.name||vote.restaurantId;
-  name.textContent=(vote.voterName||'Okänd')+' — '+place+(boosted?' · 🚀 BOOSTAD (2 röster)':'');
+  name.textContent=(vote.voterName||'Okänd')+' — '+place+(freeBoosted?' · 🎁 GRATISBOOST':paidBoosted?' · 🚀 BOOSTAD (2 röster)':'');
   const actions=document.createElement('div');actions.className='admin-vote-actions';
   if(vote.restaurantId!==LUNCHBOX_ID){
    const boostButton=document.createElement('button');boostButton.type='button';boostButton.className='admin-boost';boostButton.textContent=boosted?'🚀 Boost aktiverad':'🚀 Aktivera boost';
@@ -409,7 +409,7 @@ function renderAdminVotes(){
     }catch(err){showFeedback('adminFeedback','Kunde inte aktivera boost: '+err.message,true);boostButton.disabled=false}
    });
    actions.append(boostButton);
-   if(boosted){
+   if(paidBoosted){
     const removeBoostButton=document.createElement('button');removeBoostButton.type='button';removeBoostButton.className='admin-delete';removeBoostButton.textContent='Ta bort boost';
     removeBoostButton.addEventListener('click',async()=>{
      if(!isAdmin()||!confirm('Ta bort boosten för '+(vote.voterName||'denna användare')+'? Rösten återgår till 1 röst.'))return;
