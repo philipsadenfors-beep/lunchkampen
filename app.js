@@ -143,6 +143,11 @@ function stockholmDate(){
   const o=Object.fromEntries(p.map(x=>[x.type,x.value]));
   return new Date(Date.UTC(Number(o.year),Number(o.month)-1,Number(o.day)));
 }
+function stockholmDateFor(timestamp){
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(timestamp));
+ const o=Object.fromEntries(p.map(x=>[x.type,x.value]));
+ return Date.UTC(Number(o.year),Number(o.month)-1,Number(o.day));
+}
 function isoWeek(d){
   const x=new Date(d);x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));
   const year=x.getUTCFullYear(),start=new Date(Date.UTC(year,0,1));
@@ -838,7 +843,7 @@ async function refreshLeague(){
    const normalizedName=makeNameKey(display),key=(v.accountId||normalizedName||v.nameKey||'').toLocaleLowerCase('sv-SE');
    if(!key)return;
    const entry=scores.get(key)||{name:display,score:0};entry.score++;entry.name=display;scores.set(key,entry);
-   if(accountId&&key===accountId.toLocaleLowerCase('sv-SE'))myDates.add(new Date(timestamp).setUTCHours(0,0,0,0));
+   if(accountId&&key===accountId.toLocaleLowerCase('sv-SE'))myDates.add(stockholmDateFor(timestamp));
   }));
   const ranked=[...scores.values()].sort((x,y)=>y.score-x.score||x.name.localeCompare(y.name,'sv')).slice(0,10);
   const list=$('leagueList');list.replaceChildren();
@@ -850,9 +855,10 @@ async function refreshLeague(){
    list.append(line);
   }
   const dates=[...myDates].sort((x,y)=>y-x);let streak=0;
-  if(dates.length){
-   const today=stockholmDate().getTime();
-   if(dates[0]===today){streak=1;for(let i=1;i<dates.length;i++){if(dates[i]===dates[i-1]-86400000)streak++;else break}}
+  for(let i=0;i<dates.length;i++){
+   if(i===0)streak=1;
+   else if(dates[i]===dates[i-1]-86400000)streak++;
+   else break;
   }
   $('streakStatus').textContent=(streak>=10?'👑':streak>=5?'🥇':streak>=3?'🔥':'🍽️')+' '+streak+' dagar i följd (senaste 30 dagarna)';
   const mine=accountId?scores.get(accountId.toLocaleLowerCase('sv-SE')):null;
