@@ -248,3 +248,13 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;background-im
 .treasury-admin-row input{min-width:0;flex:1;padding:8px;border:1px solid #cbd9c5;border-radius:8px;font:inherit;font-size:12px}
 .treasury-admin-row button{padding:8px 10px;border:0;border-radius:8px;background:#155b40;color:white;font-size:11px;font-weight:800;cursor:pointer}
 .treasury-admin .feedback{font-size:11px;margin:5px 0 0}
+
+
+/* Personlig gratisboost */
+.free-boost-profile{margin-top:16px;padding:14px;border:1px solid rgba(183,239,87,.35);border-radius:14px;background:rgba(183,239,87,.07)}
+.free-boost-profile h3{margin:0 0 8px}
+.free-boost-profile>strong{display:block;font-size:1.05rem;margin-bottom:4px}
+.free-boost-profile .small{margin:5px 0 10px}
+.free-boost-button{width:100%;border:0;border-radius:10px;padding:11px 14px;font-weight:800;background:#b7ef57;color:#173b25;cursor:pointer}
+.free-boost-button:disabled{opacity:.5;cursor:not-allowed}
+.free-boost-profile .feedback{margin-bottom:0}
