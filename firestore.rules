@@ -29,9 +29,7 @@ service cloud.firestore {
      && request.resource.data.freeBoostsAvailable is int
      && request.resource.data.freeBoostsAvailable >= 0
      && request.resource.data.freeBoostsGranted is int
-     && request.resource.data.freeBoostsGranted >= 0
-     && (!('freeBoostsGranted' in resource.data)
-         || request.resource.data.freeBoostsGranted >= resource.data.freeBoostsGranted))
+     && request.resource.data.freeBoostsGranted >= 0)
    );
    allow delete: if visitor();
   }
