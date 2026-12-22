@@ -19,9 +19,18 @@ service cloud.firestore {
     && request.resource.data.salt is string && request.resource.data.salt.size() >= 8
     && request.resource.data.passwordHash is string && request.resource.data.passwordHash.size() == 64
     && request.resource.data.active == true && request.resource.data.createdAt == request.time;
-   allow update: if visitor()
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['passwordHash'])
-    && request.resource.data.passwordHash is string && request.resource.data.passwordHash.size() == 64;
+   allow update: if visitor() && (
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['passwordHash'])
+     && request.resource.data.passwordHash is string && request.resource.data.passwordHash.size() == 64)
+    ||
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['freeBoostsAvailable','freeBoostsGranted'])
+     && request.resource.data.freeBoostsAvailable is int
+     && request.resource.data.freeBoostsAvailable >= 0
+     && request.resource.data.freeBoostsGranted is int
+     && request.resource.data.freeBoostsGranted >= 0
+     && (!('freeBoostsGranted' in resource.data)
+         || request.resource.data.freeBoostsGranted >= resource.data.freeBoostsGranted))
+   );
    allow delete: if visitor();
   }
   // NYHETSFLÖDE
@@ -91,6 +100,20 @@ service cloud.firestore {
   }
   // Läsning av boostar via collectionGroup för kassans totalsumma och historik.
   match /{path=**}/boosts/{boostId} { allow read: if visitor(); allow delete: if visitor(); }
+
+  // Gratisboostar: lagras separat från betalda boostar och räknas därför inte i gemensamma kassan.
+  match /weeks/{weekId}/days/{dayId}/freeBoosts/{voteId} {
+   allow read: if visitor();
+   allow create: if visitor() && validDay(weekId,dayId)
+    && request.resource.data.keys().hasOnly(['voteId','voterName','restaurantId','accountId','createdBy','createdAt'])
+    && request.resource.data.voteId == voteId
+    && request.resource.data.voterName is string
+    && request.resource.data.restaurantId is string
+    && request.resource.data.accountId is string
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.createdAt == request.time;
+   allow update, delete: if false;
+  }
 
   match /weeks/{weekId}/days/{dayId}/boosts/{voteId} {
    allow read: if visitor();
