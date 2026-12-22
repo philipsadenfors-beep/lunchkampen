@@ -657,6 +657,7 @@ $('voteForm').addEventListener('submit',async e=>{
     
     
     showFeedback('voteFeedback',`Tack ${name}! Din röst är sparad.`);
+    refreshLeague();
   }catch(err){showFeedback('voteFeedback',err.code==='permission-denied'?'Det namnet har redan röstat denna dag (eller så nekades rösten av säkerhetsreglerna).':'Kunde inte rösta: '+err.message,true)}
   renderResults();
 });
