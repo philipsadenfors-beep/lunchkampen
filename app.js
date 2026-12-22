@@ -782,9 +782,12 @@ async function grantFreeBoostsForScore(score){
    const snapshot=await transaction.get(ref);
    if(!snapshot.exists())return;
    const data=snapshot.data(),granted=Number(data.freeBoostsGranted)||0;
-   if(milestone<=granted)return;
-   const extra=milestone-granted;
-   transaction.update(ref,{freeBoostsGranted:milestone,freeBoostsAvailable:(Number(data.freeBoostsAvailable)||0)+extra});
+   if(milestone===granted)return;
+   const extra=Math.max(0,milestone-granted);
+   transaction.update(ref,{
+    freeBoostsGranted:milestone,
+    freeBoostsAvailable:(Number(data.freeBoostsAvailable)||0)+extra
+   });
   });
  }catch(err){console.warn('Kunde inte dela ut gratisboost:',err)}
 }
